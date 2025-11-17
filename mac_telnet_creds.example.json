@@ -1,0 +1,15 @@
+{
+  "blacklist_boards": [
+    "CSS106-5G-1S",
+    "CSS106-1G-4P-1S"
+  ],
+  "blacklist_identities": [],
+  "by_ip": {},
+  "by_mac": {
+    "AA:BB:CC:DD:EE:FF": {
+      "username": "admin",
+      "password": "change-me"
+    }
+  }
+}
+
