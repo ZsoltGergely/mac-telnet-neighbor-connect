@@ -1,10 +1,9 @@
 MAC-Telnet Neighbor Connect
 ===========================
 
-> **Warning:** This is a rough proof-of-concept tool, not a polished
-> production product. It has been tested on a limited set of MikroTik
+> **Note:** This tool has been tested on a limited set of MikroTik
 > devices and RouterOS versions. Review commands and behavior before
-> running it in critical environments.
+> running it in critical environments and always keep recent backups.
 
 MAC-Telnet Neighbor Connect is a small automation tool for MikroTik networks.
 
@@ -97,7 +96,8 @@ Quick start
      ```
 
    - By default the script looks for `mac_telnet_creds.json` in the same
-     directory. You can override this with `MTC_CREDS_JSON`.
+     directory. You can override this with the `CREDS_JSON` environment
+     variable.
 
 6. **Run a neighbor check**
 
@@ -210,6 +210,11 @@ The script also supports some advanced environment variables for power users:
 - `START_RETRIES`, `START_DELAY_MS` – fine‑tune how MAC‑Telnet
   startups are retried if the first attempt doesn’t show a `Login:` prompt.
 
+For backwards compatibility, the script also understands the older `MTC_*`
+variants of some flags (for example `MTC_SKIP_ON_FAILURE`, `MTC_DEBUG`,
+`MTC_DEDUP_BY_IDENTITY`, `MTC_RETRY_FIRST`, and `MTC_CREDS_JSON`), but the
+non‑prefixed names shown above are preferred.
+
 You do not need to touch these advanced knobs for normal use.
 
 See `docs/usage.md` for more detailed configuration notes.
@@ -255,7 +260,8 @@ The script will try, in order:
 2. Credentials from `by_mac`.
 3. Built‑in fallback combinations (`MACTELNET_CREDS` in the script).
 
-If all fail and `MTC_SKIP_ON_FAILURE=1`, the device can be marked as skipped
+If all fail and `SKIP_ON_FAILURE=1` (or the legacy `MTC_SKIP_ON_FAILURE=1`),
+the device can be marked as skipped
 for future runs.
 
 ---

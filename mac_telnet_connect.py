@@ -2,14 +2,15 @@ import argparse
 import paramiko
 import time
 import re
-from datetime import datetime
-from paramiko.ssh_exception import AuthenticationException, SSHException
 import socket
 import os
 import json
 from pathlib import Path
 import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime
+
+from paramiko.ssh_exception import AuthenticationException, SSHException
 
 
 def _load_env_file(filename: str = ".env") -> None:
@@ -39,10 +40,58 @@ def _load_env_file(filename: str = ".env") -> None:
 
 _load_env_file()
 
+
+def _get_env(
+    key: str,
+    default: str | None = None,
+    *,
+    aliases: tuple[str, ...] = (),
+) -> str | None:
+    """Return the first non-None environment value among key and aliases."""
+    for name in (key, *aliases):
+        value = os.getenv(name)
+        if value is not None:
+            return value
+    return default
+
+
+def _get_bool(
+    key: str,
+    default: bool = False,
+    *,
+    aliases: tuple[str, ...] = (),
+) -> bool:
+    """Return a boolean from environment with common truthy/falsey strings."""
+    raw = _get_env(key, None, aliases=aliases)
+    if raw is None:
+        return default
+    value = raw.strip().lower()
+    if value in {"1", "true", "yes", "on"}:
+        return True
+    if value in {"0", "false", "no", "off"}:
+        return False
+    return default
+
+
+def _get_int(
+    key: str,
+    default: int,
+    *,
+    aliases: tuple[str, ...] = (),
+) -> int:
+    """Return an integer from environment, falling back to default on errors."""
+    raw = _get_env(key, None, aliases=aliases)
+    if raw is None:
+        return default
+    try:
+        return int(raw.strip())
+    except ValueError:
+        return default
+
 # Main SSH target (can be overridden via env or CLI)
-SSH_HOST = os.getenv("SSH_HOST", "")
-SSH_USER = os.getenv("SSH_USER", "")
-SSH_PASS = os.getenv("SSH_PASS", "")
+SSH_HOST = _get_env("SSH_HOST", "") or ""
+SSH_USER = _get_env("SSH_USER", "") or ""
+SSH_PASS = _get_env("SSH_PASS", "") or ""
 
 # Default MAC-Telnet credential combinations; can be overridden via
 # the MACTELNET_CREDS environment variable (format: user:pass,user:pass,...)
@@ -83,13 +132,14 @@ def get_mactelnet_creds():
 MACTELNET_CREDS = get_mactelnet_creds()
 
 
-PING_TARGET = os.getenv("PING_TARGET", "8.8.8.8")
+PING_TARGET = _get_env("PING_TARGET", "8.8.8.8") or "8.8.8.8"
 READ_TIMEOUT = 8
 # --- Logging configuration -------------------------------------------------
-# Minimal logging by default; enable verbose with DEBUG=1 or LOG_LEVEL=DEBUG
-_DEBUG_ENV = os.getenv("DEBUG", "0") == "1"
+# Minimal logging by default; enable verbose with DEBUG=1 or LOG_LEVEL=DEBUG.
+# Support the historical alias MTC_DEBUG for backwards compatibility.
+_DEBUG_ENV = _get_bool("DEBUG", False, aliases=("MTC_DEBUG",))
 _LEVELS = {"DEBUG": 10, "INFO": 20, "WARN": 30, "ERROR": 40}
-_default_level_name = os.getenv("LOG_LEVEL", "DEBUG" if _DEBUG_ENV else "INFO").upper()
+_default_level_name = (_get_env("LOG_LEVEL", "DEBUG" if _DEBUG_ENV else "INFO") or "INFO").upper()
 LOG_LEVEL = _LEVELS.get(_default_level_name, _LEVELS["INFO"])
 DEBUG = LOG_LEVEL <= _LEVELS["DEBUG"]
 
@@ -150,19 +200,44 @@ def log_error(msg: str) -> None:
 
 # Credentials/skip persistence
 SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
-CREDS_JSON_PATH = os.getenv("CREDS_JSON", os.path.join(SCRIPTS_DIR, "mac_telnet_creds.json"))
-AUTO_SAVE_CREDS = os.getenv("AUTO_SAVE_CREDS", "1") == "1"
-SKIP_ON_FAILURE = os.getenv("SKIP_ON_FAILURE", "1") == "1"
-RESPECT_SKIP = os.getenv("RESPECT_SKIP", "1") == "1"
-RESPECT_BLACKLIST = os.getenv("RESPECT_BLACKLIST", "1") == "1"
-EXTRA_BLACKLIST_BOARDS = set(filter(None, [s.strip() for s in os.getenv("BLACKLIST_BOARDS", "").split(",")]))
-EXTRA_BLACKLIST_IDENTITIES = set(filter(None, [s.strip() for s in os.getenv("BLACKLIST_IDENTITIES", "").split(",")]))
-RETRY_FIRST_PREF = os.getenv("RETRY_FIRST", "1") == "1"
-ATTEMPT_ORDER = os.getenv("ATTEMPT_ORDER", "pref-first").strip().lower()  # combos-first|pref-first
-USE_INTERFACE = os.getenv("USE_INTERFACE", "0") == "1"
-DEDUP_BY_IDENTITY = os.getenv("DEDUP_BY_IDENTITY", "1") == "1"
-START_RETRIES = int(os.getenv("START_RETRIES", "1"))  # extra re-issues of mac-telnet start if no Login:
-START_DELAY_MS = int(os.getenv("START_DELAY_MS", "120"))  # small delay after sending start command
+CREDS_JSON_PATH = _get_env(
+    "CREDS_JSON",
+    os.path.join(SCRIPTS_DIR, "mac_telnet_creds.json"),
+    aliases=("MTC_CREDS_JSON",),
+) or os.path.join(SCRIPTS_DIR, "mac_telnet_creds.json")
+
+AUTO_SAVE_CREDS = _get_bool("AUTO_SAVE_CREDS", True)
+SKIP_ON_FAILURE = _get_bool("SKIP_ON_FAILURE", True, aliases=("MTC_SKIP_ON_FAILURE",))
+RESPECT_SKIP = _get_bool("RESPECT_SKIP", True)
+RESPECT_BLACKLIST = _get_bool("RESPECT_BLACKLIST", True)
+
+EXTRA_BLACKLIST_BOARDS = set(
+    filter(
+        None,
+        [
+            s.strip()
+            for s in (_get_env("BLACKLIST_BOARDS", "", aliases=("MTC_BLACKLIST_BOARDS",)) or "").split(",")
+        ],
+    )
+)
+EXTRA_BLACKLIST_IDENTITIES = set(
+    filter(
+        None,
+        [
+            s.strip()
+            for s in (
+                _get_env("BLACKLIST_IDENTITIES", "", aliases=("MTC_BLACKLIST_IDENTITIES",)) or ""
+            ).split(",")
+        ],
+    )
+)
+
+RETRY_FIRST_PREF = _get_bool("RETRY_FIRST", True, aliases=("MTC_RETRY_FIRST",))
+ATTEMPT_ORDER = (_get_env("ATTEMPT_ORDER", "pref-first") or "pref-first").strip().lower()
+USE_INTERFACE = _get_bool("USE_INTERFACE", False)
+DEDUP_BY_IDENTITY = _get_bool("DEDUP_BY_IDENTITY", True, aliases=("MTC_DEDUP_BY_IDENTITY",))
+START_RETRIES = _get_int("START_RETRIES", 1)  # extra re-issues of mac-telnet start if no Login:
+START_DELAY_MS = _get_int("START_DELAY_MS", 120)  # small delay after sending start command
 
 
 def d(msg):
@@ -1227,7 +1302,10 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--ssh-host", help="Main MikroTik SSH host/IP (overrides SSH_HOST env)")
     parser.add_argument("--ssh-user", help="SSH username (overrides SSH_USER env)")
     parser.add_argument("--ssh-pass", help="SSH password (overrides SSH_PASS env)")
-    parser.add_argument("--creds-json", help="Path to credentials JSON (overrides MTC_CREDS_JSON)")
+    parser.add_argument(
+        "--creds-json",
+        help="Path to credentials JSON (overrides CREDS_JSON env)",
+    )
     parser.add_argument("--debug", action="store_true", help="Enable verbose debug logging")
     # Parallelism: number of concurrent SSH sessions to the main router
     parser.add_argument(
@@ -1638,19 +1716,35 @@ def main(argv=None):
     export_dir = getattr(args, "export_dir", None)
     export_command = getattr(args, "export_command", None)
 
-    results = run_neighbors(
-        command=command,
-        ssh_host=ssh_host,
-        ssh_user=ssh_user,
-        ssh_pass=ssh_pass,
-        ping_target=ping_target,
-        creds_json=creds_json,
-        debug=debug,
-        cmd_list=cmd_list,
-        export_dir=export_dir,
-        export_command=export_command,
-        workers=workers,
-    )
+    try:
+        results = run_neighbors(
+            command=command,
+            ssh_host=ssh_host,
+            ssh_user=ssh_user,
+            ssh_pass=ssh_pass,
+            ping_target=ping_target,
+            creds_json=creds_json,
+            debug=debug,
+            cmd_list=cmd_list,
+            export_dir=export_dir,
+            export_command=export_command,
+            workers=workers,
+        )
+    except KeyboardInterrupt:
+        log_warn("Interrupted by user, exiting.")
+        return
+    except AuthenticationException as e:
+        log_error(f"SSH authentication failed: {e}")
+        sys.exit(1)
+    except (SSHException, socket.error, OSError) as e:
+        log_error(f"SSH connection error: {e}")
+        sys.exit(1)
+    except Exception as e:
+        # Unexpected failure; in debug mode, re-raise for a traceback.
+        log_error(f"Unexpected error: {e}")
+        if DEBUG:
+            raise
+        sys.exit(1)
 
     if not results:
         print("No neighbors found via exec. Check debug above.")

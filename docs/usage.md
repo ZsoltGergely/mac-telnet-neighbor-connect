@@ -76,7 +76,8 @@ There are several ways a device can be skipped:
   "B8:69:F4:73:70:03": {"skip": true}
   ```
 
-- Automatic skip after repeated failures when `MTC_SKIP_ON_FAILURE=1`.
+- Automatic skip after repeated failures when `SKIP_ON_FAILURE=1`
+  (or the legacy `MTC_SKIP_ON_FAILURE=1`).
 
 When a device is skipped you will see:
 
@@ -95,9 +96,10 @@ By default the tool only checks the first MAC seen for each RouterOS
 `identity`. This avoids running the same login + ping sequence on multiple
 ports of the same device.
 
-- Controlled by `MTC_DEDUP_BY_IDENTITY` (default `1`).
+- Controlled by `DEDUP_BY_IDENTITY` (default `1`).
 - If you want to probe every neighbor port individually, set
-  `MTC_DEDUP_BY_IDENTITY=0`.
+  `DEDUP_BY_IDENTITY=0`. The legacy name `MTC_DEDUP_BY_IDENTITY` is also
+  accepted for backwards compatibility.
 
 Advanced tuning
 ---------------
@@ -126,11 +128,13 @@ Troubleshooting
 
 2. **Always FAIL auth/no access**
    - Double‑check usernames/passwords in `mac_telnet_creds.json`.
-   - Try enabling `MTC_DEBUG=1` to see the interactive prompts.
+   - Try enabling `DEBUG=1` to see the interactive prompts (the legacy
+     `MTC_DEBUG=1` is also understood).
    - If pre‑saved creds appear to fail but the second or third attempt works,
-     leave `MTC_RETRY_FIRST=1` so the first pair gets a second chance.
+     leave `RETRY_FIRST=1` so the first pair gets a second chance (or the
+     legacy `MTC_RETRY_FIRST=1`).
 
 3. **Tool is too noisy**
-   - Ensure `MTC_DEBUG` is not set.
-   - Consider disabling automatic skip (`MTC_SKIP_ON_FAILURE=0`) to avoid
-     clutter in the JSON.
+   - Ensure `DEBUG` is not set.
+   - Consider disabling automatic skip (`SKIP_ON_FAILURE=0`, or
+     `MTC_SKIP_ON_FAILURE=0`) to avoid clutter in the JSON.
