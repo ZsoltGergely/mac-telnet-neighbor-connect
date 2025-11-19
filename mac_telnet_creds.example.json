@@ -1,7 +1,8 @@
 {
   "blacklist_boards": [
     "CSS106-5G-1S",
-    "CSS106-1G-4P-1S"
+    "CSS106-1G-4P-1S",
+    "RB260GS"
   ],
   "blacklist_identities": [],
   "by_ip": {},

@@ -4,4 +4,4 @@ __pycache__/
 mac_telnet_creds.json
 .env
 configs/
-
+scripts/

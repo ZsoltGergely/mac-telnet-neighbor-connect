@@ -104,7 +104,7 @@ Quick start
    ```bash
    source .venv/bin/activate
    # If using .env, load it (with your preferred tool like `dotenv` or manually export)
-   python mac-telnet-connect.py ping
+   python mac_telnet_connect.py ping
    ```
 
    Example output:
@@ -148,14 +148,14 @@ All commands share the same global options (`--ssh-host`, `--ssh-user`,
   test:
 
   ```bash
-  python mac-telnet-connect.py ping --ping-target 8.8.8.8
+  python mac_telnet_connect.py ping --ping-target 8.8.8.8
   ```
 
 - `exec` – run one or more RouterOS commands on each neighbor and print
   their output:
 
   ```bash
-  python mac-telnet-connect.py exec \
+  python mac_telnet_connect.py exec \
     --cmd "/system resource print" \
     --cmd "/interface print"
   ```
@@ -164,7 +164,7 @@ All commands share the same global options (`--ssh-host`, `--ssh-user`,
   files under a directory:
 
   ```bash
-  python mac-telnet-connect.py config-export \
+  python mac_telnet_connect.py config-export \
     --export-dir configs \
     --export-command "/export terse"
   ```

@@ -23,19 +23,19 @@ Running the tool
 
    ```bash
    # Ping from each neighbor
-   python mac-telnet-connect.py ping
+   python mac_telnet_connect.py ping
 
    # Run commands on each neighbor
-   python mac-telnet-connect.py exec --cmd "/system resource print"
+   python mac_telnet_connect.py exec --cmd "/system resource print"
 
    # Export configs from each neighbor
-   python mac-telnet-connect.py config-export --export-dir configs
+   python mac_telnet_connect.py config-export --export-dir configs
    ```
 
 5. Optionally, enable debug logging if something looks off:
 
    ```bash
-   DEBUG=1 python mac-telnet-connect.py ping
+   DEBUG=1 python mac_telnet_connect.py ping
    ```
 
 You will see a series of "Checking …" lines followed by one‑line results.
@@ -48,7 +48,7 @@ For each neighbor, credentials are resolved in this order:
 1. `by_ip[neighbor_ip]` from the JSON file (if present).
 2. `by_mac[neighbor_mac]` from the JSON file.
 3. Built‑in fallback combinations listed in `MACTELNET_CREDS` at the top of
-   `mac-telnet-connect.py`.
+   `mac_telnet_connect.py`.
 
 Within JSON entries you can specify either a single `username`/`password` or a
 list of `creds` objects. The script de‑duplicates pairs and will report how
