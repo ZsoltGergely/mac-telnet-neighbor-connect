@@ -8,12 +8,8 @@ MAC-Telnet Neighbor Connect
 MAC-Telnet Neighbor Connect is a small automation tool for MikroTik networks.
 
 It logs into a "main" RouterOS device over SSH, discovers its Layer‑2
-neighbors, MAC‑Telnet hops to each reachable device, runs a short ping test,
-and prints a one‑line summary per device.
-
-It is designed for operators, not programmers: you edit a simple JSON file
-with device credentials, set a few environment variables, and run one
-command.
+neighbors, MAC‑Telnet hops to each reachable device, runs a ping test,
+executes a command or exports the config and prints a one‑line summary per device.
 
 ---
 
